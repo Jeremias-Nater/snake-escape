@@ -469,7 +469,7 @@ const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==
 const IS_ANDROID=/Android/i.test(navigator.userAgent);
 const IS_STANDALONE=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
 let installed=load('installed','')==='1';
-const canInstall=()=>(IS_IOS||IS_ANDROID)&&!IS_STANDALONE&&!installed;
+const canInstall=()=>(IS_IOS||IS_ANDROID)&&!IS_STANDALONE&&!installed&&self===top; // not while shown inside another page
 const I_DOTS='<svg viewBox="0 0 24 24"><path stroke-width="3.6" d="M5 12h.01M12 12h.01M19 12h.01"/></svg>',
   I_VDOTS='<svg viewBox="0 0 24 24"><path stroke-width="3.6" d="M12 5v.01M12 12v.01M12 19v.01"/></svg>',
   I_SHARE='<svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2"/></svg>',
