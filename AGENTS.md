@@ -13,3 +13,4 @@ No build step, no dependencies. GitHub Pages serves the repo root from `main`. A
 - A snake that leaves never blocks another one, so any order of free snakes solves a level and a player can't get stuck.
 - Owner's decisions: no diagonal snakes, coloured snakes, tap and hold shows the line, pinch zoom and pan, no power-ups, install steps identical to Swellrider (keep the two in step).
 - All levels are open from the start, because an app on the iOS Home Screen has its own empty storage.
+- Owner: the end of a level should feel like a success (praise, confetti, fanfare); it shows the time taken, but there is no time limit and no clock while playing. A snake that gets out has happy eyes at once, without holding anything up.
