@@ -47,6 +47,8 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
 #home canvas{position:static;width:100%;height:auto;aspect-ratio:1.5;touch-action:auto}
 #home p{margin:0 0 10px;text-align:center;color:var(--muted)}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row .btn{padding-inline:8px;white-space:nowrap}
+.row.three #b-levels{grid-column:span 2}
 #levels{background:var(--bg);display:block;padding-top:0}
 #levels header{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:calc(var(--t) + 12px) 0 12px;max-width:720px;margin:0 auto}
 #levels h2{margin:0;font-size:24px;font-weight:600;flex:1}
@@ -107,6 +109,8 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
   <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
   <symbol id="i-snd" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16.5 9a4 4 0 0 1 0 6"/></symbol>
   <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM17 10l4 4M21 10l-4 4"/></symbol>
+  <symbol id="i-vib" viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.500 9v6M19.500 9v6"/></symbol>
+  <symbol id="i-novib" viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 4l16 16"/></symbol>
   <symbol id="i-get" viewBox="0 0 24 24"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
@@ -129,6 +133,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
   <div class="row">
     <button class="btn" id="b-levels"><svg><use href="#i-grid"/></svg><span>Levels</span></button>
     <button class="btn" id="b-snd"><svg><use href="#i-snd"/></svg><span></span></button>
+    <button class="btn" id="b-vib" hidden><svg><use href="#i-vib"/></svg><span></span></button>
   </div>
   <button class="btn" id="b-inst" hidden><svg><use href="#i-get"/></svg><span>Install app</span></button>
 </div></div>
@@ -166,7 +171,7 @@ const save=(k,v)=>{try{v===null?localStorage.removeItem('se-'+k):localStorage.se
 const DE={
   'Levels':'Level','Menu':'Menü','Restart level':'Level neu starten','Show whole board':'Ganzes Spielfeld zeigen',
   'Play level {0}':'Level {0} spielen','Continue level {0}':'Level {0} fortsetzen','{0} of {1} levels done':'{0} von {1} Leveln geschafft',
-  'Sound on':'Ton an','Sound off':'Ton aus','{0} of 3 lives':'{0} von 3 Leben',
+  'Sound on':'Ton an','Sound off':'Ton aus','Vibration on':'Vibration an','Vibration off':'Vibration aus','{0} of 3 lives':'{0} von 3 Leben',
   'Tap a snake. It leaves in the direction it’s looking.':'Tippe auf eine Schlange. Sie kriecht dorthin, wo sie hinschaut.',
   'The way out has to be clear, or it costs a life.':'Der Weg muss frei sein, sonst kostet es ein Leben.',
   'Hold a snake to see its way out.':'Halte eine Schlange gedrückt, um ihren Weg zu sehen.',
@@ -528,7 +533,10 @@ function sfx(k){
     [1568,2093,2637].forEach((f,i)=>tone(f,f,.55+i*.08,.35,.035));
   }
 }
-const buzz=p=>{if(sound&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
+// Android only: iPhones and iPads give web pages no way to vibrate, so there the setting stays hidden
+const CAN_VIBRATE=!!navigator.vibrate&&navigator.maxTouchPoints>0;
+let vib=load('vib',sound?'1':'0')==='1'; // it used to go with the sound setting
+const buzz=p=>{if(vib&&CAN_VIBRATE)try{navigator.vibrate(p)}catch(e){}};
 
 /* ---------- menus ---------- */
 function show(id){
@@ -541,6 +549,8 @@ function openHome(){
   $('prog').textContent=t('{0} of {1} levels done',n,COUNT);
   setBtn('b-play',t(s?'Continue level {0}':'Play level {0}',(s?s.l:nextOpen())+1));
   setBtn('b-snd',t(sound?'Sound on':'Sound off'),sound?'snd':'mute');
+  setBtn('b-vib',t(vib?'Vibration on':'Vibration off'),vib?'vib':'novib');
+  $('b-vib').hidden=!CAN_VIBRATE;$('b-vib').parentNode.classList.toggle('three',CAN_VIBRATE);
   levelText(s?s.l:nextOpen()).catch(()=>{});
   $('b-inst').hidden=!canInstall();drawArt();if(instDue)offerInstall();
 }
@@ -563,6 +573,7 @@ $('b-play').onclick=()=>{const s=saved();audio();startLevel(s?s.l:nextOpen(),s)}
 $('b-levels').onclick=openLevels;$('b-back').onclick=$('b-home').onclick=$('o-home').onclick=openHome;
 $('b-again').onclick=()=>startLevel(lv);
 $('b-snd').onclick=()=>{sound=!sound;save('snd',sound?'1':'0');setBtn('b-snd',t(sound?'Sound on':'Sound off'),sound?'snd':'mute');if(sound){audio();sfx('out')}};
+$('b-vib').onclick=()=>{vib=!vib;save('vib',vib?'1':'0');setBtn('b-vib',t(vib?'Vibration on':'Vibration off'),vib?'vib':'novib');buzz(40)};
 $('fit').onclick=fitView;
 function drawHappy(){ // the snake on the "level done" card
   const c=$('o-art').getContext('2d'),pts=[[.6,2.4],[1.6,2.4],[1.6,1.4],[2.6,1.4],[2.6,2.4],[3.6,2.4],[3.6,1.4],[3.6,.7]];
