@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Snake Escape</title>
+<meta name="description" content="Let every snake out of the tangle. 500 levels, free, works offline.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Snake Escape">
+<meta name="theme-color" content="#12211f">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+@font-face{font-family:Fredoka;src:url(fredoka.woff2) format("woff2");font-weight:300 700;font-display:swap}
+:root{--bg:#12211f;--fg:#eef6ee;--muted:#9db5ad;--panel:#1c312e;--btn:#29433f;--line:#35524d;--go:#ffd23f;--goink:#2b2200;--heart:#ff6b6b;
+  --t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0}
+body{background:var(--bg);color:var(--fg);font:500 16px/1.4 Fredoka,system-ui,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;width:24px;height:24px;flex:none}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;padding:10px 18px;border-radius:16px;background:var(--btn);font-size:18px;font-weight:600}
+.btn:active{transform:scale(.98)}
+.btn.go{background:var(--go);color:var(--goink)}
+.ic{width:46px;height:46px;border-radius:14px;background:var(--panel);display:grid;place-items:center;flex:none}
+#hud{position:fixed;top:0;left:0;right:0;padding:calc(var(--t) + 8px) calc(var(--r) + 12px) 8px calc(var(--l) + 12px);display:flex;align-items:center;gap:8px;background:var(--bg)}
+#hud .mid{flex:1;text-align:center;line-height:1.15}
+#hud b{display:block;font-size:20px;font-weight:600}
+#hearts{display:flex;justify-content:center;gap:3px;margin-top:3px}
+#hearts svg{width:17px;height:17px;fill:var(--heart);stroke:none}
+#hearts svg.off{fill:var(--line)}
+#hint{position:fixed;left:50%;bottom:calc(var(--b) + 18px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 18px;border-radius:16px;background:var(--panel);text-align:center;text-wrap:balance;pointer-events:none}
+#fit{position:fixed;right:calc(var(--r) + 14px);bottom:calc(var(--b) + 16px)}
+.screen{position:fixed;inset:0;display:grid;overflow:auto;padding:calc(var(--t) + 16px) calc(var(--r) + 16px) calc(var(--b) + 16px) calc(var(--l) + 16px)}
+.card{margin:auto;width:min(420px,100%);display:grid;gap:16px;background:var(--panel);border-radius:24px;padding:24px}
+.card h2{margin:0;font-size:26px;font-weight:600;line-height:1.15}
+.card p{margin:0;color:var(--muted)}
+.list{display:grid;gap:10px}
+#home{background:var(--bg)}
+#home>div{margin:auto;width:min(360px,100%);display:grid;gap:12px}
+#home h1{margin:0 0 4px;text-align:center;font-size:clamp(44px,14vw,60px);font-weight:700;line-height:.95}
+#home canvas{position:static;width:100%;height:auto;aspect-ratio:1.5;touch-action:auto}
+#home p{margin:0 0 10px;text-align:center;color:var(--muted)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#levels{background:var(--bg);display:block;padding-top:0}
+#levels header{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;align-items:center;gap:12px;padding:calc(var(--t) + 12px) 0 12px;max-width:720px;margin:0 auto}
+#levels h2{margin:0;font-size:24px;font-weight:600;flex:1}
+#levels header span{color:var(--muted)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px;max-width:720px;margin:0 auto}
+#grid button{height:52px;border-radius:14px;background:var(--panel);font-size:17px;font-weight:600;content-visibility:auto}
+#grid .d1{background:#2c6e56}
+#grid .d2{background:#2c6e56;box-shadow:inset 0 0 0 2.5px var(--go)}
+#grid .now{background:var(--go);color:var(--goink)}
+#over{background:rgba(8,16,15,.62);z-index:5}
+#over .card{text-align:center}
+#install{z-index:9;background:rgba(8,16,15,.72)}
+#install .app{display:flex;align-items:center;gap:14px}
+#install .app img{width:58px;height:58px;border-radius:14px;flex:none}
+#install .app h2{margin-bottom:4px}
+#install ol{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+#install li{display:flex;align-items:center;gap:14px;padding:8px 12px;border-radius:14px;background:var(--btn);font-weight:600;line-height:1.3}
+#install li small{display:block;font-size:13px;font-weight:500;color:var(--muted)}
+#install li i{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#eef6ee;color:#1769e0}
+#install li svg{width:26px;height:26px;stroke-width:2}
+#install li img{width:44px;height:44px;border-radius:12px;display:block}
+@media (max-height:520px) and (min-width:600px){ /* a phone held sideways */
+  #home>div{width:min(640px,100%);grid-template-columns:1fr 1fr;align-items:center}
+  #home canvas{grid-row:span 5}#home h1{font-size:40px}#home p{margin:0}
+  .card{padding:16px 18px;gap:10px}
+  #install .card{width:min(680px,100%)}
+  #install ol{grid-template-columns:1fr 1fr}
+  #install .list{grid-auto-flow:column;grid-auto-columns:1fr}
+}
+</style></head><body>
+<svg style="display:none">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-again" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.5-5.4M7 3v4h4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+  <symbol id="i-snd" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16.5 9a4 4 0 0 1 0 6"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM17 10l4 4M21 10l-4 4"/></symbol>
+  <symbol id="i-get" viewBox="0 0 24 24"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-never" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21C5 15.5 2.5 12 2.5 8.5A5 5 0 0 1 12 6.300a5 5 0 0 1 9.500 2.200C21.500 12 19 15.500 12 21z"/></symbol>
+</svg>
+<canvas id="cv"></canvas>
+<div id="hud" hidden>
+  <button class="ic" id="b-home" aria-label="Menu"><svg><use href="#i-home"/></svg></button>
+  <div class="mid"><b id="h-l"></b><div id="hearts" role="img"></div></div>
+  <button class="ic" id="b-again" aria-label="Restart level"><svg><use href="#i-again"/></svg></button>
+</div>
+<div id="hint" aria-live="polite" hidden></div>
+<button class="ic" id="fit" aria-label="Show whole board" hidden><svg><use href="#i-fit"/></svg></button>
+<div id="home" class="screen"><div>
+  <canvas id="art" width="720" height="480" aria-hidden="true"></canvas>
+  <h1>Snake Escape</h1>
+  <p id="prog"></p>
+  <button class="btn go" id="b-play"><svg><use href="#i-play"/></svg><span></span></button>
+  <div class="row">
+    <button class="btn" id="b-levels"><svg><use href="#i-grid"/></svg><span>Levels</span></button>
+    <button class="btn" id="b-snd"><svg><use href="#i-snd"/></svg><span></span></button>
+  </div>
+  <button class="btn" id="b-inst" hidden><svg><use href="#i-get"/></svg><span>Install app</span></button>
+</div></div>
+<div id="levels" class="screen" hidden>
+  <header><button class="ic" id="b-back" aria-label="Menu"><svg><use href="#i-home"/></svg></button><h2>Levels</h2><span id="l-n"></span></header>
+  <div id="grid"></div>
+</div>
+<div id="over" class="screen" hidden><div class="card">
+  <div><h2 id="o-h"></h2><p id="o-p"></p></div>
+  <div class="list"><button class="btn go" id="o-go"><svg><use href="#i-play"/></svg><span></span></button><button class="btn" id="o-home"><svg><use href="#i-home"/></svg><span>Menu</span></button></div>
+</div></div>
+<div id="install" class="screen" hidden><div class="card">
+  <div class="app"><img src="icon-192.png" alt=""><div><h2>Get the app</h2><p>Free, full screen and always on your Home Screen.</p></div></div>
+  <ol id="inst-steps"></ol>
+  <p id="inst-fresh" hidden>The app starts fresh: your finished levels stay in the browser. Under “Levels” you can jump to any level.</p>
+  <div class="list">
+    <button class="btn go" id="inst-go"><svg><use href="#i-get"/></svg><span>Install app</span></button>
+    <button class="btn" id="inst-later"><svg><use href="#i-close"/></svg><span>Not now</span></button>
+    <button class="btn" id="inst-fs"><svg><use href="#i-fit"/></svg><span>Just full screen for now</span></button>
+    <button class="btn" id="inst-never"><svg><use href="#i-never"/></svg><span>Don't show again</span></button>
+  </div>
+</div></div>
+<script src="levels.js"></script>
+<script>
+{
+'use strict';
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return localStorage.getItem('se-'+k)??d}catch(e){return d}};
+const save=(k,v)=>{try{v===null?localStorage.removeItem('se-'+k):localStorage.setItem('se-'+k,v)}catch(e){}};
+
+/* ---------- language: the English text is the key ---------- */
+const DE={
+  'Levels':'Level','Menu':'Menü','Restart level':'Level neu starten','Show whole board':'Ganzes Spielfeld zeigen',
+  'Play level {0}':'Level {0} spielen','Continue level {0}':'Level {0} fortsetzen','{0} of {1} levels done':'{0} von {1} Leveln geschafft',
+  'Sound on':'Ton an','Sound off':'Ton aus','{0} of 3 lives':'{0} von 3 Leben',
+  'Tap a snake. It leaves in the direction it’s looking.':'Tippe auf eine Schlange. Sie kriecht dorthin, wo sie hinschaut.',
+  'The way out has to be clear, or it costs a life.':'Der Weg muss frei sein, sonst kostet es ein Leben.',
+  'Hold a snake to see its way out.':'Halte eine Schlange gedrückt, um ihren Weg zu sehen.',
+  'Zoom with two fingers, move with one.':'Zoome mit zwei Fingern, verschiebe mit einem.',
+  'Level {0} done':'Level {0} geschafft','Without a single bump!':'Ohne einen einzigen Zusammenstoss!','All snakes are out.':'Alle Schlangen sind draussen.',
+  'Next level':'Nächstes Level','No lives left':'Keine Leben mehr','Hold a snake to check its way first.':'Halte eine Schlange gedrückt, um erst ihren Weg zu prüfen.','Try again':'Nochmal',
+  'That was the last level!':'Das war das letzte Level!',
+  'Install app':'App installieren','Get the app':'Hol dir die App','Free, full screen and always on your Home Screen.':'Gratis, im Vollbild und immer auf deinem Home-Bildschirm.',
+  'The app starts fresh: your finished levels stay in the browser. Under “Levels” you can jump to any level.':'Die App fängt neu an: Deine geschafften Level bleiben im Browser. Unter „Level“ kannst du zu jedem Level springen.',
+  'Just full screen for now':'Erstmal nur Vollbild','Not now':'Nicht jetzt','Got it':'Verstanden',"Don't show again":'Nicht mehr anzeigen',
+  'Tap the menu':'Tippe auf das Menü','Tap Share':'Tippe auf Teilen','It may be in the browser menu':'Eventuell im Browser-Menü',
+  'Tap “Add to Home Screen”':'Tippe auf „Zum Home-Bildschirm“','Scroll down to find it, then tap “Add”':'Scroll nach unten, dann „Hinzufügen“',
+  'Tap “Install app”':'Tippe auf „App installieren“','Or “Add to Home screen”':'Oder „Zum Startbildschirm hinzufügen“',
+  'Open this page in Safari':'Öffne diese Seite in Safari','Open this page in Chrome':'Öffne diese Seite in Chrome','Apps can’t be installed from in here':'Von hier aus geht die Installation nicht',
+  'Open Snake Escape from your Home Screen':'Öffne Snake Escape vom Home-Bildschirm',
+};
+const isDE=/^de/i.test(navigator.language||'');
+const t=(s,...a)=>((isDE&&DE[s])||s).replace(/\{(\d)\}/g,(_,i)=>a[i]);
+if(isDE){
+  document.documentElement.lang='de';
+  for(const el of document.querySelectorAll('h2,p,span'))if(DE[el.textContent])el.textContent=DE[el.textContent];
+  for(const el of document.querySelectorAll('[aria-label]'))el.setAttribute('aria-label',t(el.getAttribute('aria-label')));
+}
+const setBtn=(id,text,icon)=>{$(id).querySelector('span').textContent=text;if(icon)$(id).querySelector('use').setAttribute('href','#i-'+icon)};
+
+/* ---------- levels (format: tools/levels-lib.mjs) ---------- */
+const DIRS=[[0,-1],[1,0],[0,1],[-1,0]],ABC='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
+const COLORS=['#ff6b6b','#ffa23e','#ffe066','#7bd84f','#2fd0b5','#4db2ff','#9d8bff','#ff86c8'];
+const DARK=['#c23c48','#c9701a','#c9a520','#4a9e2c','#149280','#217cc4','#6955cf','#c74f92'];
+function decode(s){
+  const n=i=>ABC.indexOf(s[i]),c=n(0),r=n(1),snakes=[];
+  for(let i=2;i<s.length;){
+    let p=n(i)<<6|n(i+1);const k=n(i+2),cells=[p];i+=3;
+    for(let j=0;j<k;j++){const d=DIRS[n(i+(j/3|0))>>(j%3*2)&3];p+=d[0]+d[1]*c;cells.push(p)}
+    i+=Math.ceil(k/3);snakes.push(cells);
+  }
+  return{c,r,snakes};
+}
+
+/* ---------- game state ---------- */
+let lv=0,C=1,R=1,grid=[],snakes=[],left=0,hearts=3,playing=false,dots=null,wonAt=0;
+let done=load('done','').padEnd(LEVELS.length,'0').slice(0,LEVELS.length); // one digit per level: 0 open, 1 done, 2 done without a bump
+const saved=()=>{try{const s=JSON.parse(load('cur','null'));return s&&LEVELS[s.l]&&Array.isArray(s.gone)?s:null}catch(e){return null}};
+const nextOpen=()=>{const i=done.indexOf('0');return i<0?0:i};
+
+function startLevel(l,resume){
+  lv=l;const d=decode(LEVELS[l]);C=d.c;R=d.r;grid=new Int16Array(C*R).fill(-1);
+  dots=new Path2D();
+  snakes=d.snakes.map((cells,id)=>{
+    const pts=cells.map(p=>[p%C+.5,(p/C|0)+.5]).reverse(); // from tail to head
+    cells.forEach(p=>{grid[p]=id;dots.moveTo(p%C+.58,(p/C|0)+.5);dots.arc(p%C+.5,(p/C|0)+.5,.08,0,7)});
+    const h=pts[pts.length-1],n=pts[pts.length-2],xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+    return{id,cells,pts,dx:h[0]-n[0],dy:h[1]-n[1],gone:false,mode:0,t0:0,shake:0,col:0,box:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)],path:trace(pts)};
+  });
+  // neighbours get different colours; the colour used least so far wins, so that all of them show up
+  const uses=COLORS.map(()=>0);
+  snakes.forEach((s,i)=>{
+    const near=new Set();
+    for(const p of s.cells)for(const [dx,dy] of DIRS){const x=p%C+dx,y=(p/C|0)+dy,o=x>=0&&y>=0&&x<C&&y<R?grid[y*C+x]:-1;if(o>=0&&o<i)near.add(snakes[o].col)}
+    let best=0,bs=1e9;for(let k=0;k<COLORS.length;k++){const v=(near.has(k)?1e4:0)+uses[k]*8+(k*5+i*3+l)%8;if(v<bs){bs=v;best=k}}
+    s.col=best;uses[best]++;
+  });
+  left=snakes.length;hearts=3;wonAt=0;playing=true;held=null;flying.clear();
+  if(resume){hearts=resume.hearts;for(const id of resume.gone){const s=snakes[id];if(s&&!s.gone){s.gone=true;s.mode=9;left--;for(const p of s.cells)grid[p]=-1}}}
+  else save('cur',null);
+  show(null);hud();fitView();hintFor();dirty();
+}
+const store=()=>save('cur',JSON.stringify({l:lv,hearts,gone:snakes.filter(s=>s.gone).map(s=>s.id)}));
+function hud(){
+  $('h-l').textContent='Level '+(lv+1);
+  const h=$('hearts');h.innerHTML='';for(let i=0;i<3;i++)h.insertAdjacentHTML('beforeend','<svg'+(i<hearts?'':' class="off"')+'><use href="#i-heart"/></svg>');
+  h.setAttribute('aria-label',t('{0} of 3 lives',hearts));
+}
+function hintFor(){
+  const first=done[lv]==='0';let s='';
+  if(first&&lv===0)s=left===snakes.length?'Tap a snake. It leaves in the direction it’s looking.':'The way out has to be clear, or it costs a life.';
+  else if(first&&lv===1)s='Hold a snake to see its way out.';
+  else if(first&&lv===5)s='Zoom with two fingers, move with one.';
+  $('hint').hidden=!s||!playing;if(s)$('hint').textContent=t(s);
+}
+// how many cells are clear in front of a snake; free: the way out is open
+function look(s){
+  const h=s.cells[0];let x=h%C+s.dx,y=(h/C|0)+s.dy,n=0;
+  for(;x>=0&&y>=0&&x<C&&y<R;x+=s.dx,y+=s.dy,n++){const o=grid[y*C+x];if(o>=0)return{free:false,n,by:snakes[o]}}
+  return{free:true,n};
+}
+function tap(s){
+  if(!playing||s.gone||s.mode)return;
+  const w=look(s);s.t0=now();
+  if(w.free){
+    s.gone=true;s.mode=1;left--;for(const p of s.cells)grid[p]=-1;flying.add(s);
+    // it crawls on until its tail has left the screen
+    const h=s.pts[s.pts.length-1],sx=cam.x+h[0]*cam.s,sy=cam.y+h[1]*cam.s;
+    const edge=(s.dx>0?W-sx:s.dx<0?sx:s.dy>0?H-sy:sy)/cam.s;
+    s.end=Math.max(w.n,edge)+s.pts.length+1;
+    sfx('out');buzz(8);
+    if(left)store();else{playing=false;wonAt=now();finish()}
+    hintFor();
+  }else{
+    s.mode=2;s.reach=w.n+.22;s.by=w.by;s.hit=false;flying.add(s);
+    hearts--;if(hearts)store();else{playing=false;save('cur',null);setTimeout(()=>over(false),900)}
+    hud();$('hint').hidden=true;
+  }
+  dirty();
+}
+function finish(){
+  const v=hearts===3?'2':'1';if(v>done[lv]){done=done.slice(0,lv)+v+done.slice(lv+1);save('done',done)}
+  save('cur',null);instDue=instDue||!instSeen&&canInstall();
+  const l=lv;setTimeout(()=>{if(lv===l&&wonAt){sfx('win');over(true)}},1000);
+}
+function over(won){
+  if(!$('home').hidden||!$('levels').hidden||playing)return;
+  const last=lv===LEVELS.length-1;
+  $('o-h').textContent=won?t('Level {0} done',lv+1):t('No lives left');
+  $('o-p').textContent=won?(last?t('That was the last level!'):t(hearts===3?'Without a single bump!':'All snakes are out.')):t('Hold a snake to check its way first.');
+  setBtn('o-go',t(won?(last?'Levels':'Next level'):'Try again'),won?'play':'again');
+  $('o-go').onclick=()=>won?last?openLevels():startLevel(lv+1):startLevel(lv);
+  $('over').hidden=false;$('fit').hidden=true;
+}
+
+/* ---------- view: zoom and position ---------- */
+const cv=$('cv'),g=cv.getContext('2d');
+let W=0,H=0,DPR=1;
+const cam={s:1,x:0,y:0,min:1,max:1};
+let area={x:0,y:0,w:1,h:1},insets=[0,0,0,0];
+function resize(){
+  const cs=getComputedStyle($('hud'));insets=[parseFloat(cs.paddingTop)-8,parseFloat(cs.paddingRight)-12,0,parseFloat(cs.paddingLeft)-12].map(v=>v||0);
+  const wasFit=cam.s<=cam.min*1.01,mx=(W/2-cam.x)/cam.s,my=(H/2-cam.y)/cam.s;
+  W=innerWidth;H=innerHeight;DPR=Math.min(3,devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  limits();
+  if(wasFit)fitView();else{cam.s=Math.max(cam.min,Math.min(cam.max,cam.s));cam.x=W/2-mx*cam.s;cam.y=H/2-my*cam.s;clamp()}
+  dirty();
+}
+function limits(){
+  const top=insets[0]+70,side=10,bottom=Math.max(24,insets[0]?34:0)+(lv<6?50:0);
+  area={x:side+insets[3],y:top,w:W-2*side-insets[3]-insets[1],h:H-top-bottom};
+  cam.min=Math.min(area.w/(C+.3),area.h/(R+.3),64);cam.max=Math.max(60,cam.min*1.6);
+}
+function fitView(){limits();cam.s=cam.min;vel=null;cam.x=area.x+(area.w-C*cam.s)/2;cam.y=area.y+(area.h-R*cam.s)/2;dirty()}
+function clamp(){
+  const ax=(p,a,w,n)=>{const b=n*cam.s,m=Math.min(60,(cam.s/cam.min-1)*200);return b<=w?Math.max(a-m,Math.min(a+w-b+m,b+2*m<=w?a+(w-b)/2:p)):Math.max(a+w-b-m,Math.min(a+m,p))};
+  cam.x=ax(cam.x,area.x,area.w,C);cam.y=ax(cam.y,area.y,area.h,R);
+}
+function zoomAt(x,y,s){
+  s=Math.max(cam.min,Math.min(cam.max,s));const k=s/cam.s;
+  cam.x=x-(x-cam.x)*k;cam.y=y-(y-cam.y)*k;cam.s=s;clamp();dirty();
+}
+
+/* ---------- touch and mouse: tap = go, hold = show the way, one finger = move, two = zoom ---------- */
+const HOLD=260,SLOP=9;
+const ptr=new Map();let press=null,held=null,vel=null;
+function snakeAt(x,y){
+  const u=(x-cam.x)/cam.s,v=(y-cam.y)/cam.s,reach=Math.max(.75,Math.min(1.6,20/cam.s)),r=Math.ceil(reach);let best=null,bd=reach;
+  for(let cy=Math.floor(v)-r;cy<=v+r;cy++)for(let cx=Math.floor(u)-r;cx<=u+r;cx++){
+    if(cx<0||cy<0||cx>=C||cy>=R)continue;const o=grid[cy*C+cx];if(o<0)continue;
+    const d=Math.hypot(cx+.5-u,cy+.5-v);if(d<bd){bd=d;best=snakes[o]}
+  }
+  return best;
+}
+const dropPress=()=>{if(press)clearTimeout(press.timer);press=null;if(held){held=null;dirty()}};
+const pinch=()=>{const [a,b]=[...ptr.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(20,Math.hypot(a.x-b.x,a.y-b.y))}};
+let pin=null;
+cv.addEventListener('pointerdown',e=>{
+  if(e.button)return;
+  try{cv.setPointerCapture(e.pointerId)}catch(x){}
+  ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});vel=null;audio();
+  if(ptr.size===1){
+    const p=press={x:e.clientX,y:e.clientY,s:playing?snakeAt(e.clientX,e.clientY):null,pan:false};
+    if(p.s)p.timer=setTimeout(()=>{if(press===p&&!p.pan&&!p.s.gone&&!p.s.mode){held=p.s;buzz(12);dirty()}},HOLD);
+  }else{dropPress();if(ptr.size===2)pin=pinch()}
+});
+cv.addEventListener('pointermove',e=>{
+  const p=ptr.get(e.pointerId);if(!p)return;
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(ptr.size===2&&pin){
+    const n=pinch();cam.x+=n.x-pin.x;cam.y+=n.y-pin.y;zoomAt(n.x,n.y,cam.s*n.d/pin.d);pin=n;return;
+  }
+  if(ptr.size!==1||!press)return;
+  if(held){const s=snakeAt(p.x,p.y);if(s&&s!==held&&!s.mode){held=s;dirty()}return} // slide on to the next snake
+  if(!press.pan){if(Math.hypot(p.x-press.x,p.y-press.y)<SLOP)return;press.pan=true;clearTimeout(press.timer);cam.x+=p.x-press.x;cam.y+=p.y-press.y}
+  else{cam.x+=dx;cam.y+=dy}
+  const n=now(),dt=Math.max(1,n-(press.t||n-16));press.t=n;
+  press.vx=(press.vx||0)*.6+dx/dt*.4;press.vy=(press.vy||0)*.6+dy/dt*.4;
+  clamp();dirty();
+});
+function up(e){
+  if(!ptr.delete(e.pointerId))return;
+  if(ptr.size===1){pin=null;const [q]=ptr.values();press={x:q.x,y:q.y,s:null,pan:true};return} // one finger stays: keep moving
+  if(ptr.size)return;
+  const p=press,h=held;pin=null;dropPress();
+  if(!p||e.type==='pointercancel')return;
+  if(p.pan){if(p.t&&now()-p.t<60&&Math.hypot(p.vx,p.vy)>.15){vel={x:p.vx,y:p.vy,t:now()};dirty()}}
+  else if(!h&&p.s)tap(p.s);
+}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,cam.s*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)))},{passive:false});
+for(const n of ['gesturestart','contextmenu','dblclick'])document.addEventListener(n,e=>e.preventDefault());
+
+/* ---------- drawing (units: one cell = 1) ---------- */
+// a line through the points with round corners
+function trace(pts,p=new Path2D()){
+  p.moveTo(...pts[0]);
+  for(let i=1;i<pts.length-1;i++){
+    const a=pts[i-1],b=pts[i],c=pts[i+1];
+    p.arcTo(b[0],b[1],c[0],c[1],Math.min(.4,Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]),Math.abs(c[0]-b[0])+Math.abs(c[1]-b[1])));
+  }
+  p.lineTo(...pts[pts.length-1]);return p;
+}
+// the snake's points after it has crawled o cells along its own track
+function crawl(s,o){
+  const n=s.pts.length,h=s.pts[n-1],at=u=>{if(u>=n-1)return[h[0]+s.dx*(u-n+1),h[1]+s.dy*(u-n+1)];const i=Math.floor(u),f=u-i,a=s.pts[i],b=s.pts[i+1];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]};
+  const out=[at(o)];for(let i=Math.floor(o)+1;i<Math.min(n,o+n-1-.001);i++)if(i-o>.001)out.push(s.pts[i]);
+  out.push(at(o+n-1));return out;
+}
+function drawSnake(c,s,path,pts,px,flash){
+  const [hx,hy]=pts[pts.length-1],[tx,ty]=pts[0],{dx,dy}=s,col=flash?'#fff':COLORS[s.col];
+  c.lineCap=c.lineJoin='round';c.strokeStyle=col;c.lineWidth=.6;c.stroke(path);
+  if(px>17){c.strokeStyle=DARK[s.col];c.globalAlpha*=.6;c.lineWidth=.15;c.setLineDash([.001,.5]);c.stroke(path);c.setLineDash([]);c.globalAlpha/=.6}
+  // head
+  c.save();c.translate(hx,hy);c.transform(dx,dy,-dy,dx,0,0); // from here on x points where it looks
+  if(s.mode===1&&px>12){c.strokeStyle='#ff5a5a';c.lineWidth=.08;c.beginPath();c.moveTo(.4,0);c.lineTo(.66,0);c.lineTo(.78,-.1);c.moveTo(.66,0);c.lineTo(.78,.1);c.stroke()}
+  c.fillStyle=col;c.beginPath();c.ellipse(.03,0,.45,.41,0,0,7);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.arc(.13,-.19,.145,0,7);c.arc(.13,.19,.145,0,7);c.fill();
+  c.fillStyle='#14201e';c.beginPath();c.arc(.185,-.19,.08,0,7);c.arc(.185,.19,.08,0,7);c.fill();
+  c.restore();
+}
+function drawWay(s){ // the line shown while a snake is held: from its head past the edge of the board
+  const h=s.pts[s.pts.length-1],a=[h[0]+s.dx*.5,h[1]+s.dy*.5];
+  const e=s.dx>0?[C+.6,h[1]]:s.dx<0?[-.6,h[1]]:s.dy>0?[h[0],R+.6]:[h[0],-.6];
+  g.lineCap='round';
+  g.strokeStyle=COLORS[s.col];g.globalAlpha=.32;g.lineWidth=.8;g.beginPath();g.moveTo(...a);g.lineTo(...e);g.stroke();
+  g.globalAlpha=1;g.strokeStyle='#fff';g.lineWidth=Math.max(.12,2.5/cam.s);g.stroke();
+  const k=Math.max(.3,6/cam.s);g.lineJoin='round';g.beginPath();g.moveTo(e[0]-s.dx*k-s.dy*k,e[1]-s.dy*k-s.dx*k);g.lineTo(...e);g.lineTo(e[0]-s.dx*k+s.dy*k,e[1]-s.dy*k+s.dx*k);g.stroke();
+}
+const now=()=>performance.now(),flying=new Set();
+let queued=false;
+const dirty=()=>{if(!queued){queued=true;requestAnimationFrame(frame)}}; // draws only when something changed: saves battery
+function frame(){
+  queued=false;const n=now();let more=false;
+  if(vel){const dt=Math.min(40,n-vel.t);vel.t=n;cam.x+=vel.x*dt;cam.y+=vel.y*dt;const k=Math.exp(-dt/180);vel.x*=k;vel.y*=k;clamp();if(Math.hypot(vel.x,vel.y)<.02)vel=null;else more=true}
+  const z=cam.s*DPR;
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='#12211f';g.fillRect(0,0,cv.width,cv.height);
+  if(!dots)return;
+  g.setTransform(z,0,0,z,cam.x*DPR,cam.y*DPR);
+  g.fillStyle=wonAt?'#ffd23f':'#35524d';g.fill(dots);
+  const x0=-cam.x/cam.s-1,y0=-cam.y/cam.s-1,x1=x0+W/cam.s+2,y1=y0+H/cam.s+2;
+  for(const s of snakes){
+    if(s.mode||s===held)continue;const b=s.box;if(b[2]<x0||b[0]>x1||b[3]<y0||b[1]>y1)continue;
+    g.globalAlpha=held?.38:1;
+    const sh=n-s.shake;
+    if(sh<260){more=true;g.save();const a=Math.sin(sh/22)*.09*(1-sh/260);g.translate(s.sdx*a,s.sdy*a);drawSnake(g,s,s.path,s.pts,cam.s);g.restore()}
+    else drawSnake(g,s,s.path,s.pts,cam.s);
+  }
+  g.globalAlpha=1;
+  if(held&&!held.gone){drawWay(held);drawSnake(g,held,held.path,held.pts,cam.s)}else held=null;
+  for(const s of flying){
+    const dt=(n-s.t0)/1000;let o,flash=false;
+    if(s.mode===1){o=9*dt+34*dt*dt;if(o>=s.end){flying.delete(s);s.mode=9;continue}}
+    else{ // bump into the one in the way and crawl back
+      const out=.09+s.reach*.022,back=out*1.6;
+      if(dt<out)o=s.reach*Math.pow(dt/out,1.5);
+      else{
+        if(!s.hit){s.hit=true;s.by.shake=n;s.by.sdx=s.dx;s.by.sdy=s.dy;sfx('bump');buzz([30,40,30])}
+        const k=Math.min(1,(dt-out)/back);o=s.reach*(1-k*(2-k));flash=(dt-out)<.13;
+        if(k>=1&&dt-out>.13){flying.delete(s);s.mode=0;drawSnake(g,s,s.path,s.pts,cam.s);more=true;continue}
+      }
+    }
+    const pts=crawl(s,o);drawSnake(g,s,trace(pts),pts,cam.s,flash);more=true;
+  }
+  $('fit').hidden=cam.s<cam.min*1.08||!playing;
+  if(more)dirty();
+}
+
+/* ---------- sound and vibration ---------- */
+let ac=null,sound=load('snd','1')==='1',combo=0,comboT=0;
+function audio(){if(!sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){}}
+function tone(f0,f1,at,len,vol,type='sine'){
+  const o=ac.createOscillator(),v=ac.createGain(),s=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f0,s);o.frequency.exponentialRampToValueAtTime(f1,s+len);
+  v.gain.setValueAtTime(0,s);v.gain.linearRampToValueAtTime(vol,s+.008);v.gain.exponentialRampToValueAtTime(.0008,s+len);o.connect(v).connect(ac.destination);o.start(s);o.stop(s+len+.02);
+}
+function sfx(k){
+  if(!sound||!ac)return;
+  if(k==='out'){const n=now();combo=n-comboT<1800?Math.min(combo+1,12):0;comboT=n;const f=330*Math.pow(2,[0,2,4,7,9,12,14,16,19,21,24,26,28][combo]/12);tone(f,f*1.5,0,.16,.16)}
+  else if(k==='bump'){combo=0;tone(170,60,0,.2,.3,'triangle')}
+  else [523,659,784,1047].forEach((f,i)=>tone(f,f,i*.09,.3,.14,'triangle'));
+}
+const buzz=p=>{if(sound&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
+
+/* ---------- menus ---------- */
+function show(id){
+  for(const s of ['home','levels','over'])$(s).hidden=s!==id;
+  $('hud').hidden=id!==null;if(id){$('hint').hidden=$('fit').hidden=true;playing=false;wonAt=0}
+}
+function openHome(){
+  show('home');const s=saved(),n=[...done].filter(c=>c!=='0').length;
+  $('prog').textContent=t('{0} of {1} levels done',n,LEVELS.length);
+  setBtn('b-play',t(s?'Continue level {0}':'Play level {0}',(s?s.l:nextOpen())+1));
+  setBtn('b-snd',t(sound?'Sound on':'Sound off'),sound?'snd':'mute');
+  $('b-inst').hidden=!canInstall();drawArt();if(instDue)offerInstall();
+}
+function openLevels(){
+  show('levels');const cur=saved()?saved().l:nextOpen(),box=$('grid');
+  $('l-n').textContent=[...done].filter(c=>c!=='0').length+' / '+LEVELS.length;
+  box.innerHTML=LEVELS.map((_,i)=>`<button data-l="${i}" class="${i===cur?'now':'d'+done[i]}">${i+1}</button>`).join('');
+  box.children[cur].scrollIntoView({block:'center'});
+}
+$('grid').onclick=e=>{const l=e.target.dataset.l;if(l===undefined)return;const s=saved();startLevel(+l,s&&s.l===+l?s:null)};
+$('b-play').onclick=()=>{const s=saved();audio();startLevel(s?s.l:nextOpen(),s)};
+$('b-levels').onclick=openLevels;$('b-back').onclick=$('b-home').onclick=$('o-home').onclick=openHome;
+$('b-again').onclick=()=>startLevel(lv);
+$('b-snd').onclick=()=>{sound=!sound;save('snd',sound?'1':'0');setBtn('b-snd',t(sound?'Sound on':'Sound off'),sound?'snd':'mute');if(sound){audio();sfx('out')}};
+$('fit').onclick=fitView;
+function drawArt(){ // three snakes above the title
+  const c=$('art').getContext('2d');c.setTransform(80,0,0,80,0,0);c.clearRect(0,0,9,6);
+  const S=(col,...p)=>{const pts=[];p.forEach((a,i)=>{if(i){const b=p[i-1],n=Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]);for(let k=1;k<=n;k++)pts.push([b[0]+(a[0]-b[0])*k/n,b[1]+(a[1]-b[1])*k/n])}else pts.push(a)});
+    const n=pts.length;drawSnake(c,{col,mode:0,dx:pts[n-1][0]-pts[n-2][0],dy:pts[n-1][1]-pts[n-2][1]},trace(pts),pts,40)};
+  S(0,[.5,1.5],[3.5,1.5],[3.5,3.5],[1.5,3.5],[1.5,2.5],[2.5,2.5]);S(5,[.5,2.5],[.5,4.5],[6.5,4.5],[6.5,2.5],[8.5,2.5]);S(2,[7.5,4.5],[7.5,3.5],[8.5,3.5],[8.5,5.5],[4.5,5.5]);
+  S(3,[8.5,.5],[8.5,1.5],[5.5,1.5],[5.5,3.5],[4.5,3.5],[4.5,.5]);S(6,[7.5,.5],[5.5,.5]);S(7,[3.5,5.5],[.5,5.5]);S(1,[3.5,.5],[.5,.5]);
+}
+
+/* ---------- install as an app (phones and tablets; same steps as Swellrider) ---------- */
+// Android browsers hand over their own install dialog (beforeinstallprompt), Chrome only after a tap and about 30 s on
+// the page; it may only open from a tap. iOS has no such call, and neither has Firefox: there the card shows the steps.
+const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const IS_ANDROID=/Android/i.test(navigator.userAgent);
+const IS_STANDALONE=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
+let installed=load('installed','')==='1';
+const canInstall=()=>(IS_IOS||IS_ANDROID)&&!IS_STANDALONE&&!installed;
+const I_DOTS='<svg viewBox="0 0 24 24"><path stroke-width="3.6" d="M5 12h.01M12 12h.01M19 12h.01"/></svg>',
+  I_VDOTS='<svg viewBox="0 0 24 24"><path stroke-width="3.6" d="M12 5v.01M12 12v.01M12 19v.01"/></svg>',
+  I_SHARE='<svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2"/></svg>',
+  I_ADD='<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
+  I_GET='<svg viewBox="0 0 24 24"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></svg>',
+  I_WEB='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>',
+  I_APP='<img src="icon-192.png" alt="">';
+function installSteps(){ // [icon, what to do, small note]
+  const ua=navigator.userAgent,open=[I_APP,t('Open Snake Escape from your Home Screen')];
+  const inApp=/FBAN|FBAV|Instagram|; wv\)/.test(ua)||(IS_IOS&&!/Safari\//.test(ua)); // a page opened inside another app
+  if(inApp)return[[I_WEB,t(IS_IOS?'Open this page in Safari':'Open this page in Chrome'),t('Apps can’t be installed from in here')]];
+  if(!IS_IOS)return[[I_VDOTS,t('Tap the menu')],[I_GET,t('Tap “Install app”'),t('Or “Add to Home screen”')],open];
+  // Safari on iPhone keeps Share behind its ••• button since iOS 26 (the version is in "Version/26", the OS number is frozen)
+  const v=+(ua.match(/Version\/(\d+)/)||[])[1]||0,dots=v>=26&&/iPhone|iPod/.test(ua);
+  return[...(dots?[[I_DOTS,t('Tap the menu')]]:[]),[I_SHARE,t('Tap Share'),v?'':t('It may be in the browser menu')],
+    [I_ADD,t('Tap “Add to Home Screen”'),t('Scroll down to find it, then tap “Add”')],open];
+}
+let instEvt=null,instSeen=false,instDue=canInstall();
+function showInstall(){
+  const ol=$('inst-steps');ol.textContent='';ol.hidden=!!instEvt;
+  if(!instEvt)for(const [ic,tx,note] of installSteps()){
+    const l=document.createElement('li'),i=document.createElement('i'),d=document.createElement('div');i.innerHTML=ic;d.textContent=tx;
+    if(note){const sm=document.createElement('small');sm.textContent=note;d.append(sm)}
+    l.append(i,d);ol.append(l)}
+  $('inst-go').hidden=!instEvt;$('inst-fs').hidden=!!instEvt||!IS_ANDROID||!document.fullscreenEnabled||!!document.fullscreenElement;
+  setBtn('inst-later',t(instEvt?'Not now':'Got it'),instEvt?'close':'check');
+  $('inst-fresh').hidden=!IS_IOS||!/[12]/.test(done); // a Home Screen app on iOS has its own storage
+  $('install').hidden=false;
+}
+const hideInstall=()=>{$('install').hidden=true};
+function offerInstall(){ // on its own only over the menu, never in the middle of a level
+  if(!instEvt&&IS_ANDROID&&'onbeforeinstallprompt' in window)return; // Chrome's dialog isn't ready yet: wait for it
+  if($('home').hidden)return;
+  instDue=false;if(!canInstall()||load('inst-hint','')==='0')return;
+  instSeen=true;showInstall();
+}
+addEventListener('beforeinstallprompt',e=>{
+  if(!IS_ANDROID)return; // desktop browsers keep their own install button
+  e.preventDefault();instEvt=e;
+  if(installed){installed=false;save('installed',null)} // it was removed again
+  $('b-inst').hidden=!canInstall();
+  if(!$('install').hidden)showInstall();else if(!instSeen){instDue=true;offerInstall()}
+});
+addEventListener('appinstalled',()=>{installed=true;instEvt=null;instDue=false;save('installed','1');hideInstall();$('b-inst').hidden=true});
+$('b-inst').onclick=showInstall;
+$('inst-go').onclick=()=>{const e=instEvt;instEvt=null;hideInstall();if(e)e.prompt().catch(()=>{})}; // the event works only once
+$('inst-fs').onclick=()=>{hideInstall();document.documentElement.requestFullscreen().catch(()=>{})};
+$('inst-later').onclick=hideInstall;
+$('inst-never').onclick=()=>{save('inst-hint','0');hideInstall()};
+
+/* ---------- start ---------- */
+addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,200));
+resize();openHome();
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
