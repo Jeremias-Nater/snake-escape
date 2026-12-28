@@ -1,4 +1,5 @@
 // Shared by gen-levels.mjs and test-levels.mjs: the level format and the solver.
+export const COUNT=5000,PER_FILE=250; // index.html and sw.js have the same numbers
 export const DIRS=[[0,-1],[1,0],[0,1],[-1,0]]; // up, right, down, left
 export const ABC='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
 

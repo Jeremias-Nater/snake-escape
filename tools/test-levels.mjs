@@ -1,8 +1,9 @@
-// Checks every level in levels.js: straight steps only, no overlaps, nobody blocks itself, solvable, no duplicates.
+// Checks every level in levels/: straight steps only, no overlaps, nobody blocks itself, solvable, no duplicates.
 import {readFileSync} from 'node:fs';
-import {decode,encode,ray,solve} from './levels-lib.mjs';
-const L=new Function(readFileSync(new URL('../levels.js',import.meta.url),'utf8')+';return LEVELS')();
-let bad=0;const fail=(l,m)=>{bad++;console.error('level',l+1,m)};
+import {COUNT,PER_FILE,decode,encode,ray,solve} from './levels-lib.mjs';
+const L=[];for(let f=0;f<COUNT/PER_FILE;f++)L.push(...readFileSync(new URL(`../levels/${f}.txt`,import.meta.url),'utf8').trim().split('\n'));
+let bad=0;if(L.length!==COUNT){bad++;console.error('expected',COUNT,'levels')}
+const fail=(l,m)=>{bad++;console.error('level',l+1,m)};
 L.forEach((s,l)=>{
   const v=decode(s),used=new Set();
   if(encode(v)!==s)fail(l,'does not survive decode + encode');

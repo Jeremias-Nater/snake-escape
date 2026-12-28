@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Snake Escape",
   "short_name": "Snake Escape",
-  "description": "Let every snake out of the tangle. 500 levels.",
+  "description": "Let every snake out of the tangle. 5000 levels.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

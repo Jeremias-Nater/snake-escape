@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Snake Escape</title>
-<meta name="description" content="Let every snake out of the tangle. 500 levels, free, works offline.">
+<meta name="description" content="Let every snake out of the tangle. 5000 levels, free, works offline.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -48,11 +48,14 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
 #home p{margin:0 0 10px;text-align:center;color:var(--muted)}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #levels{background:var(--bg);display:block;padding-top:0}
-#levels header{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;align-items:center;gap:12px;padding:calc(var(--t) + 12px) 0 12px;max-width:720px;margin:0 auto}
+#levels header{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:calc(var(--t) + 12px) 0 12px;max-width:720px;margin:0 auto}
 #levels h2{margin:0;font-size:24px;font-weight:600;flex:1}
 #levels header span{color:var(--muted)}
+#pager{flex:1 0 100%;display:flex;gap:8px}
+#pager select{flex:1;height:46px;border:0;border-radius:14px;background:var(--panel);color:inherit;font:600 18px Fredoka,system-ui,sans-serif;text-align:center;text-align-last:center;appearance:none;-webkit-appearance:none}
+#pager button:disabled{opacity:.35}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px;max-width:720px;margin:0 auto}
-#grid button{height:52px;border-radius:14px;background:var(--panel);font-size:17px;font-weight:600;content-visibility:auto}
+#grid button{height:52px;border-radius:14px;background:var(--panel);font-size:17px;font-weight:600}
 #grid .d1{background:#2c6e56}
 #grid .d2{background:#2c6e56;box-shadow:inset 0 0 0 2.5px var(--go)}
 #grid .now{background:var(--go);color:var(--goink)}
@@ -82,6 +85,8 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
   <symbol id="i-again" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.5-5.4M7 3v4h4"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13l10.5-6.5z"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></symbol>
   <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
   <symbol id="i-snd" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16.5 9a4 4 0 0 1 0 6"/></symbol>
   <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM17 10l4 4M21 10l-4 4"/></symbol>
@@ -111,7 +116,8 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
   <button class="btn" id="b-inst" hidden><svg><use href="#i-get"/></svg><span>Install app</span></button>
 </div></div>
 <div id="levels" class="screen" hidden>
-  <header><button class="ic" id="b-back" aria-label="Menu"><svg><use href="#i-home"/></svg></button><h2>Levels</h2><span id="l-n"></span></header>
+  <header><button class="ic" id="b-back" aria-label="Menu"><svg><use href="#i-home"/></svg></button><h2>Levels</h2><span id="l-n"></span>
+    <div id="pager"><button class="ic" id="p-prev" aria-label="Earlier levels"><svg><use href="#i-prev"/></svg></button><select id="p-sel" aria-label="Choose levels"></select><button class="ic" id="p-next" aria-label="Later levels"><svg><use href="#i-next"/></svg></button></div></header>
   <div id="grid"></div>
 </div>
 <div id="over" class="screen" hidden><div class="card">
@@ -129,7 +135,6 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
     <button class="btn" id="inst-never"><svg><use href="#i-never"/></svg><span>Don't show again</span></button>
   </div>
 </div></div>
-<script src="levels.js"></script>
 <script>
 {
 'use strict';
@@ -146,6 +151,7 @@ const DE={
   'The way out has to be clear, or it costs a life.':'Der Weg muss frei sein, sonst kostet es ein Leben.',
   'Hold a snake to see its way out.':'Halte eine Schlange gedrückt, um ihren Weg zu sehen.',
   'Zoom with two fingers, move with one.':'Zoome mit zwei Fingern, verschiebe mit einem.',
+  'This level needs the internet once. Try again when you’re online.':'Dieses Level braucht einmal Internet. Versuch es online nochmal.','Earlier levels':'Frühere Level','Later levels':'Spätere Level','Choose levels':'Level wählen',
   'Level {0} done':'Level {0} geschafft','Without a single bump!':'Ohne einen einzigen Zusammenstoss!','All snakes are out.':'Alle Schlangen sind draussen.',
   'Next level':'Nächstes Level','No lives left':'Keine Leben mehr','Hold a snake to check its way first.':'Halte eine Schlange gedrückt, um erst ihren Weg zu prüfen.','Try again':'Nochmal',
   'That was the last level!':'Das war das letzte Level!',
@@ -168,6 +174,13 @@ if(isDE){
 const setBtn=(id,text,icon)=>{$(id).querySelector('span').textContent=text;if(icon)$(id).querySelector('use').setAttribute('href','#i-'+icon)};
 
 /* ---------- levels (format: tools/levels-lib.mjs) ---------- */
+// 250 levels per file, loaded when they are needed; sw.js stores all files in the background for offline play
+const COUNT=5000,PER_FILE=250,files=new Map();
+function levelText(l){ // promise of one level's text
+  const f=l/PER_FILE|0;
+  if(!files.has(f)){const p=fetch('levels/'+f+'.txt').then(r=>{if(!r.ok)throw Error(r.status);return r.text()}).then(x=>x.trim().split('\n'));files.set(f,p);p.catch(()=>files.delete(f))}
+  return files.get(f).then(a=>a[l%PER_FILE]);
+}
 const DIRS=[[0,-1],[1,0],[0,1],[-1,0]],ABC='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
 const COLORS=['#ff6b6b','#ffa23e','#ffe066','#7bd84f','#2fd0b5','#4db2ff','#9d8bff','#ff86c8'];
 const DARK=['#c23c48','#c9701a','#c9a520','#4a9e2c','#149280','#217cc4','#6955cf','#c74f92'];
@@ -183,12 +196,17 @@ function decode(s){
 
 /* ---------- game state ---------- */
 let lv=0,C=1,R=1,grid=[],snakes=[],left=0,hearts=3,playing=false,dots=null,wonAt=0;
-let done=load('done','').padEnd(LEVELS.length,'0').slice(0,LEVELS.length); // one digit per level: 0 open, 1 done, 2 done without a bump
-const saved=()=>{try{const s=JSON.parse(load('cur','null'));return s&&LEVELS[s.l]&&Array.isArray(s.gone)?s:null}catch(e){return null}};
+let done=load('done','').padEnd(COUNT,'0').slice(0,COUNT); // one digit per level: 0 open, 1 done, 2 done without a bump
+const saved=()=>{try{const s=JSON.parse(load('cur','null'));return s&&s.l>=0&&s.l<COUNT&&Array.isArray(s.gone)?s:null}catch(e){return null}};
 const nextOpen=()=>{const i=done.indexOf('0');return i<0?0:i};
 
-function startLevel(l,resume){
-  lv=l;const d=decode(LEVELS[l]);C=d.c;R=d.r;grid=new Int16Array(C*R).fill(-1);
+let asked=0;
+async function startLevel(l,resume){
+  const n=++asked;let text;
+  try{text=await levelText(l)}catch(e){if(n===asked){openHome();$('prog').textContent=t('This level needs the internet once. Try again when you’re online.')}return}
+  if(n!==asked)return; // something else was opened meanwhile
+  if(l%PER_FILE>PER_FILE-4&&l+3<COUNT)levelText(l+3).catch(()=>{});
+  lv=l;const d=decode(text);C=d.c;R=d.r;grid=new Int16Array(C*R).fill(-1);
   dots=new Path2D();
   snakes=d.snakes.map((cells,id)=>{
     const pts=cells.map(p=>[p%C+.5,(p/C|0)+.5]).reverse(); // from tail to head
@@ -254,7 +272,7 @@ function finish(){
 }
 function over(won){
   if(!$('home').hidden||!$('levels').hidden||playing)return;
-  const last=lv===LEVELS.length-1;
+  const last=lv===COUNT-1;
   $('o-h').textContent=won?t('Level {0} done',lv+1):t('No lives left');
   $('o-p').textContent=won?(last?t('That was the last level!'):t(hearts===3?'Without a single bump!':'All snakes are out.')):t('Hold a snake to check its way first.');
   setBtn('o-go',t(won?(last?'Levels':'Next level'):'Try again'),won?'play':'again');
@@ -436,18 +454,27 @@ function show(id){
   $('hud').hidden=id!==null;if(id){$('hint').hidden=$('fit').hidden=true;playing=false;wonAt=0}
 }
 function openHome(){
-  show('home');const s=saved(),n=[...done].filter(c=>c!=='0').length;
-  $('prog').textContent=t('{0} of {1} levels done',n,LEVELS.length);
+  asked++;show('home');const s=saved(),n=[...done].filter(c=>c!=='0').length;
+  $('prog').textContent=t('{0} of {1} levels done',n,COUNT);
   setBtn('b-play',t(s?'Continue level {0}':'Play level {0}',(s?s.l:nextOpen())+1));
   setBtn('b-snd',t(sound?'Sound on':'Sound off'),sound?'snd':'mute');
+  levelText(s?s.l:nextOpen()).catch(()=>{});
   $('b-inst').hidden=!canInstall();drawArt();if(instDue)offerInstall();
 }
+const PAGE=100;let page=0;
 function openLevels(){
-  show('levels');const cur=saved()?saved().l:nextOpen(),box=$('grid');
-  $('l-n').textContent=[...done].filter(c=>c!=='0').length+' / '+LEVELS.length;
-  box.innerHTML=LEVELS.map((_,i)=>`<button data-l="${i}" class="${i===cur?'now':'d'+done[i]}">${i+1}</button>`).join('');
-  box.children[cur].scrollIntoView({block:'center'});
+  asked++;show('levels');const cur=saved()?saved().l:nextOpen();
+  $('l-n').textContent=[...done].filter(c=>c!=='0').length+' / '+COUNT;
+  showPage(cur/PAGE|0);$('grid').querySelector('.now')?.scrollIntoView({block:'center'});
 }
+function showPage(n){
+  page=Math.max(0,Math.min(COUNT/PAGE-1,n));const cur=saved()?saved().l:nextOpen();
+  $('p-sel').value=page;$('p-prev').disabled=!page;$('p-next').disabled=page===COUNT/PAGE-1;$('levels').scrollTop=0;
+  $('grid').innerHTML=Array.from({length:PAGE},(_,k)=>{const i=page*PAGE+k;return`<button data-l="${i}" class="${i===cur?'now':'d'+done[i]}">${i+1}</button>`}).join('');
+}
+$('p-sel').innerHTML=Array.from({length:COUNT/PAGE},(_,i)=>`<option value="${i}">${i*PAGE+1} – ${(i+1)*PAGE}</option>`).join('');
+$('p-sel').onchange=()=>showPage(+$('p-sel').value);
+$('p-prev').onclick=()=>showPage(page-1);$('p-next').onclick=()=>showPage(page+1);
 $('grid').onclick=e=>{const l=e.target.dataset.l;if(l===undefined)return;const s=saved();startLevel(+l,s&&s.l===+l?s:null)};
 $('b-play').onclick=()=>{const s=saved();audio();startLevel(s?s.l:nextOpen(),s)};
 $('b-levels').onclick=openLevels;$('b-back').onclick=$('b-home').onclick=$('o-home').onclick=openHome;
